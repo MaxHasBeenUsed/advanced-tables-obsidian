@@ -13,6 +13,7 @@ import {
   Editor,
   MarkdownView,
   Notice,
+  Platform,
   Plugin,
   PluginSettingTab,
   Setting,
@@ -21,9 +22,11 @@ import {
 export default class TableEditorPlugin extends Plugin {
   public settings: TableEditorPluginSettings;
 
-  public async onload(): Promise<void> {
-    console.log('loading markdown-table-editor plugin');
+  public onload(): void {
+    void this.asyncOnload();
+  }
 
+  private async asyncOnload(): Promise<void> {
     await this.loadSettings();
 
     this.registerView(
@@ -35,7 +38,7 @@ export default class TableEditorPlugin extends Plugin {
 
     if (this.settings.showRibbonIcon) {
       this.addRibbonIcon('spreadsheet', 'Advanced Tables Toolbar', () => {
-        this.toggleTableControlsView();
+        void this.toggleTableControlsView();
       });
     }
 
@@ -257,14 +260,8 @@ export default class TableEditorPlugin extends Plugin {
     this.addCommand({
       id: 'table-control-bar',
       name: 'Open table controls toolbar',
-      hotkeys: [
-        {
-          modifiers: ['Mod', 'Shift'],
-          key: 'd',
-        },
-      ],
       callback: () => {
-        this.toggleTableControlsView();
+        void this.toggleTableControlsView();
       },
     });
 
@@ -274,22 +271,26 @@ export default class TableEditorPlugin extends Plugin {
   // makeEditorExtension is used to bind Tab and Enter in the new CM6 Live Preview editor.
   private readonly makeEditorExtension = (): Extension => {
     // Keymaps are always registered; settings are checked at call time so
-    // that toggling bindEnter/bindTab in settings takes effect without a
-    // restart, and so that a delayed settings load can't freeze the wrong value.
+    // that toggling bindEnter/bindTab takes effect without a restart. No
+    // preventDefault here: CM6 applies it even when run() returns false,
+    // which would swallow Tab/Enter while the binding is disabled.
     const keymaps: KeyBinding[] = [
       {
         key: 'Enter',
         run: (): boolean => {
           if (!this.settings.bindEnter) return false;
-          return this.newPerformTableActionCM6((te: TableEditor) => te.nextRow())();
+          return this.newPerformTableActionCM6((te: TableEditor) =>
+            te.nextRow(),
+          )();
         },
-        preventDefault: true,
       },
       {
         key: 'Tab',
         run: (): boolean => {
           if (!this.settings.bindTab) return false;
-          return this.newPerformTableActionCM6((te: TableEditor) => te.nextCell())();
+          return this.newPerformTableActionCM6((te: TableEditor) =>
+            te.nextCell(),
+          )();
         },
         shift: (): boolean => {
           if (!this.settings.bindTab) return false;
@@ -297,7 +298,6 @@ export default class TableEditorPlugin extends Plugin {
             te.previousCell(),
           )();
         },
-        preventDefault: true,
       },
     ];
 
@@ -331,7 +331,7 @@ export default class TableEditorPlugin extends Plugin {
       };
 
   private readonly newPerformTableAction =
-    (fn: (te: TableEditor) => void, alertOnNoTable = true) =>
+    (fn: (te: TableEditor) => void) =>
       (checking: boolean, editor: Editor, view: MarkdownView): boolean | void => {
         const te = new TableEditor(this.app, view.file, editor, this.settings);
 
@@ -341,53 +341,6 @@ export default class TableEditorPlugin extends Plugin {
 
         fn(te);
       };
-
-  // handleKeyDown is used to bind the tab and enter keys in the legacy CM5 editor.
-  private readonly handleKeyDown = (
-    cm: CodeMirror.Editor,
-    event: KeyboardEvent,
-  ): void => {
-    if (['Tab', 'Enter'].contains(event.key)) {
-      const view = this.app.workspace.getActiveViewOfType(MarkdownView)
-      const editor = view ? view.editor : null;
-
-      const action = this.newPerformTableAction((te: TableEditor) => {
-        switch (event.key) {
-          case 'Tab':
-            if (!this.settings.bindTab) {
-              return;
-            }
-
-            if (event.shiftKey) {
-              te.previousCell();
-            } else {
-              te.nextCell();
-            }
-            break;
-          case 'Enter':
-            if (!this.settings.bindEnter) {
-              return;
-            }
-
-            if (event.shiftKey) {
-              te.escape();
-            } else if (event.ctrlKey || event.metaKey || event.altKey) {
-              return;
-            } else {
-              te.nextRow();
-            }
-            break;
-        }
-        event.preventDefault();
-      }, false);
-
-      // Check first if we are in a table, if so, then execute.
-      if (!view || !editor) return;
-      if (action(true, editor, view)) {
-        action(false, editor, view);
-      }
-    }
-  };
 
   private readonly toggleTableControlsView = async (): Promise<void> => {
     const existing = this.app.workspace.getLeavesOfType(TableControlsViewType);
@@ -407,15 +360,15 @@ export default class TableEditorPlugin extends Plugin {
   };
 
   private async loadSettings(): Promise<void> {
-    const settingsOptions = Object.assign(
-      defaultSettings,
-      await this.loadData(),
-    );
+    const settingsOptions = {
+      ...defaultSettings,
+      ...(await this.loadData()),
+    };
     this.settings = new TableEditorPluginSettings(settingsOptions);
-    this.saveData(this.settings);
+    await this.saveData(this.settings);
   }
 
-  private readonly isMobile = (): boolean => (this.app as any).isMobile;
+  private readonly isMobile = (): boolean => Platform.isMobile;
 }
 
 class TableEditorSettingsTab extends PluginSettingTab {
@@ -440,7 +393,7 @@ class TableEditorSettingsTab extends PluginSettingTab {
       .addToggle((toggle) =>
         toggle.setValue(this.plugin.settings.bindEnter).onChange((value) => {
           this.plugin.settings.bindEnter = value;
-          this.plugin.saveData(this.plugin.settings);
+          void this.plugin.saveData(this.plugin.settings);
           this.display();
         }),
       );
@@ -455,7 +408,7 @@ class TableEditorSettingsTab extends PluginSettingTab {
       .addToggle((toggle) =>
         toggle.setValue(this.plugin.settings.bindTab).onChange((value) => {
           this.plugin.settings.bindTab = value;
-          this.plugin.saveData(this.plugin.settings);
+          void this.plugin.saveData(this.plugin.settings);
           this.display();
         }),
       );
@@ -473,7 +426,7 @@ class TableEditorSettingsTab extends PluginSettingTab {
             this.plugin.settings.formatType = value
               ? FormatType.NORMAL
               : FormatType.WEAK;
-            this.plugin.saveData(this.plugin.settings);
+            void this.plugin.saveData(this.plugin.settings);
             this.display();
           }),
       );
@@ -489,16 +442,16 @@ class TableEditorSettingsTab extends PluginSettingTab {
           .setValue(this.plugin.settings.showRibbonIcon)
           .onChange((value) => {
             this.plugin.settings.showRibbonIcon = value;
-            this.plugin.saveData(this.plugin.settings);
+            void this.plugin.saveData(this.plugin.settings);
             this.display();
           }),
       );
 
-    const div = containerEl.createEl('div', {
+    const div = containerEl.createDiv({
       cls: 'advanced-tables-donation',
     });
 
-    const donateText = document.createElement('p');
+    const donateText = activeDocument.createElement('p');
     donateText.appendText(
       'If this plugin adds value for you and you would like to help support ' +
       'continued development, please use the buttons below:',
@@ -524,7 +477,7 @@ class TableEditorSettingsTab extends PluginSettingTab {
 }
 
 const createDonateButton = (link: string, img: HTMLElement): HTMLElement => {
-  const a = document.createElement('a');
+  const a = activeDocument.createElement('a');
   a.setAttribute('href', link);
   a.addClass('advanced-tables-donate-button');
   a.appendChild(img);
