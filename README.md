@@ -30,7 +30,6 @@ When a cursor is in a markdown table...
 | <kbd>Tab</kbd>                                    | Next Cell                   |
 | <kbd>Shift</kbd> + <kbd>Tab</kbd>                 | Previous Cell               |
 | <kbd>Enter</kbd>                                  | Next Row                    |
-| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd> | Open table controls sidebar |
 
 Or use the command palette and search "Advanced Tables". There are many
 commands available, don't forget to scroll!
@@ -54,6 +53,17 @@ From Obsidian v0.9.8+, you can activate this plugin within Obsidian by doing the
 - Search for "Advanced Tables"
 - Click Install
 - Once installed, close the community plugins window and activate the newly installed plugin
+
+## Development
+
+This project uses [pnpm](https://pnpm.io) exclusively; `package-lock.json` and `yarn.lock` are not supported and a `preinstall` guard rejects installs started by other package managers.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm run dev     # esbuild watch build
+pnpm run build   # typecheck + production build
+pnpm run eslint  # lint, with --fix
+```
 
 ## Obsidian Mobile
 

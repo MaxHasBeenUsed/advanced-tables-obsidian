@@ -2,20 +2,20 @@
 *.iml
 .idea
 
-# npm
-node_modules
-package-lock.json
-
 # build
+node_modules
 main.js
 *.js.map
+pnpm-debug.log*
+
+# unsupported package managers (pnpm only, see scripts/check-package-manager.mjs)
+package-lock.json
+yarn.lock
+yarn-error.log
 
 # release
 table-editor-obsidian/*
 table-editor-obsidian_*.zip
-
-# yarn
-yarn-error.log
 
 # Obsidian
 

@@ -50,7 +50,7 @@ export default class TableEditorPlugin extends Plugin {
       name: 'Go to next row',
       icon: 'arrowenter',
       editorCheckCallback: this.newPerformTableAction((te: TableEditor) => {
-        if (this.settings.bindEnter && !this.isMobile) {
+        if (this.settings.bindEnter && !this.isMobile()) {
           new Notice(
             'Advanced Tables: Next row also bound to enter. ' +
             'Possibly producing double actions. See Advanced Tables settings.',
@@ -65,7 +65,7 @@ export default class TableEditorPlugin extends Plugin {
       name: 'Go to next cell',
       icon: 'arrowtab',
       editorCheckCallback: this.newPerformTableAction((te: TableEditor) => {
-        if (this.settings.bindTab && !this.isMobile) {
+        if (this.settings.bindTab && !this.isMobile()) {
           new Notice(
             'Advanced Tables: Next cell also bound to tab. ' +
             'Possibly producing double actions. See Advanced Tables settings.',
@@ -79,7 +79,7 @@ export default class TableEditorPlugin extends Plugin {
       id: 'previous-cell',
       name: 'Go to previous cell',
       editorCheckCallback: this.newPerformTableAction((te: TableEditor) => {
-        if (this.settings.bindTab && !this.isMobile) {
+        if (this.settings.bindTab && !this.isMobile()) {
           new Notice(
             'Advanced Tables: Previous cell also bound to shift+tab. ' +
             'Possibly producing double actions. See Advanced Tables settings.',

@@ -1,9 +1,10 @@
 {
   "name": "advanced-tables-obsidian",
-  "version": "0.23.2",
+  "version": "0.23.3",
   "description": "Improved table navigation, formatting, manipulation, and formulas",
   "main": "main.js",
   "scripts": {
+    "preinstall": "node scripts/check-package-manager.mjs",
     "dev": "node esbuild.config.mjs",
     "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
     "prettier": "prettier --write 'src/**/*.+(ts|tsx|json|html|css)'",
