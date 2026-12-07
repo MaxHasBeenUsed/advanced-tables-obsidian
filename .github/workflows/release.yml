@@ -9,6 +9,8 @@ on:
       - 'styles.css'
       - 'esbuild.config.mjs'
       - 'tsconfig.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
 
 env:
   PLUGIN_NAME: table-editor-obsidian
@@ -16,19 +18,24 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 2
 
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+
       - name: Install modules
-        run: npm install
+        run: pnpm install --frozen-lockfile
 
       - name: Run build
-        run: npm run build
+        run: pnpm run build
 
       - name: Run ESLint
-        run: npm run eslint
+        run: pnpm run eslint
 
       - name: Check version change
         id: version_check
