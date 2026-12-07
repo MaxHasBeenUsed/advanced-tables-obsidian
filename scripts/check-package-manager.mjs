@@ -5,7 +5,7 @@ const agent = process.env.npm_config_user_agent ?? '';
 const execPath = process.env.npm_execpath ?? '';
 const invokedBy = agent
   ? agent.split(' ')[0].split('/')[0]
-  : /[\\/]pnpm(\.c?js|\.exe)?$|[\\/]@pnpm[\\/]/.test(execPath)
+  : /^pnpm$|^pnpm\.c?js$|[\\/]pnpm(\.c?js|\.exe)?$|[\\/]@pnpm[\\/]/.test(execPath)
     ? 'pnpm'
     : 'another package manager';
 
